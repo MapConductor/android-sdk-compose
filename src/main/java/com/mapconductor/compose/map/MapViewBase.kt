@@ -54,6 +54,7 @@ import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.controller.overlayTileActivity
 import com.mapconductor.core.groundimage.GroundImageCapableInterface
 import com.mapconductor.core.info.InfoBubbleOverlay
+import com.mapconductor.core.map.CameraRestriction
 import com.mapconductor.core.map.InitState
 import com.mapconductor.core.map.LocalMapOverlayRegistry
 import com.mapconductor.core.map.LocalMapServiceRegistry
@@ -125,6 +126,8 @@ fun <
      * view is never shown again; what survives a rotation is the state.
      */
     onDestroyMapView: ((ActualMapView) -> Unit)? = null,
+    /** Pushed to the controller whenever it changes; null lifts the restriction. */
+    cameraRestriction: CameraRestriction? = null,
     content: (@Composable SpecificScope.() -> Unit)? = null,
 ) {
     ResourceProvider.init(LocalContext.current)
@@ -481,6 +484,11 @@ fun <
     // the app flips a flag, and once more when the controller first appears.
     LaunchedEffect(state.uiSettings, initState) {
         controllerRef.value?.applyUISettings(state.uiSettings)
+    }
+    // The camera restriction the same way. Applying it only when the controller
+    // was created left it in force after the app turned it off.
+    LaunchedEffect(cameraRestriction, initState) {
+        controllerRef.value?.setCameraRestriction(cameraRestriction)
     }
     val currentOnDestroyMapView by rememberUpdatedState(onDestroyMapView)
     val currentState by rememberUpdatedState(state)
