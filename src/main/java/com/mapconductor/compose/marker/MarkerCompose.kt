@@ -1,13 +1,13 @@
 package com.mapconductor.compose.marker
 
-import com.mapconductor.compose.listVersions
-import com.mapconductor.compose.rememberAddProgress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.mapconductor.compose.MapViewScope
+import com.mapconductor.compose.listVersions
+import com.mapconductor.compose.rememberAddProgress
 import com.mapconductor.core.features.GeoPointInterface
 import com.mapconductor.core.marker.MarkerAnimation
 import com.mapconductor.core.marker.MarkerIconInterface

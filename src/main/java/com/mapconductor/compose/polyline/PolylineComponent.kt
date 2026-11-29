@@ -1,9 +1,5 @@
 package com.mapconductor.compose.polyline
 
-import com.mapconductor.compose.listVersions
-import com.mapconductor.compose.LocalOverlayTileActivity
-import com.mapconductor.core.controller.OverlayKind
-import com.mapconductor.compose.rememberAddProgress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,7 +9,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mapconductor.compose.LocalOverlayTileActivity
 import com.mapconductor.compose.MapViewScope
+import com.mapconductor.compose.listVersions
+import com.mapconductor.compose.rememberAddProgress
+import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.features.GeoPointInterface
 import com.mapconductor.core.features.GeoRectBounds
