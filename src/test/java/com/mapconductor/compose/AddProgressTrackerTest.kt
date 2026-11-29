@@ -2,12 +2,12 @@ package com.mapconductor.compose
 
 import com.mapconductor.core.circle.CircleState
 import com.mapconductor.core.features.GeoPoint
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
-import org.junit.Assert.assertEquals
-import org.junit.Test
 
 /**
  * `Markers` / `Circles` / `Polylines` / `Polygons` の onAddStart / onAddProgress / onAddEnd
@@ -33,7 +33,8 @@ class AddProgressTrackerTest {
             onAddEnd = { calls += "end $it" }
         }
 
-    private fun circle(id: String) = CircleState(id = id, center = GeoPoint.fromLatLong(42.35, -71.06), radiusMeters = 5.0)
+    private fun circle(id: String) =
+        CircleState(id = id, center = GeoPoint.fromLatLong(42.35, -71.06), radiusMeters = 5.0)
 
     /** What Circles() does with a new list. */
     private fun set(states: List<CircleState>) {

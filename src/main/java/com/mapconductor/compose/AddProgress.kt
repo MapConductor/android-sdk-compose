@@ -1,6 +1,8 @@
+// iOS の AddProgress.swift、React の AddProgress.ts と名前を揃えている。
+@file:Suppress("ktlint:standard:filename")
+
 package com.mapconductor.compose
 
-import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -10,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.mapconductor.core.ComponentState
 import com.mapconductor.core.InternalMapConductorApi
 import com.mapconductor.core.OverlayAddedListeners
+import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

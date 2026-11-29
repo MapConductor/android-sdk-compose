@@ -1,8 +1,5 @@
 package com.mapconductor.compose.map
 
-import com.mapconductor.core.controller.overlayTileActivity
-import com.mapconductor.core.controller.OverlayKind
-import com.mapconductor.compose.LocalOverlayTileActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +35,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mapconductor.compose.CollectAndRenderOverlays
+import com.mapconductor.compose.LocalOverlayTileActivity
 import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.circle.LocalCircleCollector
 import com.mapconductor.compose.groundimage.LocalGroundImageCollector
@@ -52,6 +50,8 @@ import com.mapconductor.core.OnMapLoadedHandler
 import com.mapconductor.core.ResourceProvider
 import com.mapconductor.core.circle.CircleCapableInterface
 import com.mapconductor.core.controller.BaseMapViewController
+import com.mapconductor.core.controller.OverlayKind
+import com.mapconductor.core.controller.overlayTileActivity
 import com.mapconductor.core.groundimage.GroundImageCapableInterface
 import com.mapconductor.core.info.InfoBubbleOverlay
 import com.mapconductor.core.map.InitState
@@ -62,7 +62,6 @@ import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapCameraPositionInterface
 import com.mapconductor.core.map.MapDesignTypeInterface
 import com.mapconductor.core.map.MapOverlayRegistry
-import com.mapconductor.core.map.MapPaddings
 import com.mapconductor.core.map.MapViewHolderInterface
 import com.mapconductor.core.map.MapViewState
 import com.mapconductor.core.map.MapViewStateInterface
@@ -302,7 +301,9 @@ fun <
                     val localController = controllerRef.value ?: return@subcompose
                     val tileActivityOf =
                         remember(localController) {
-                            { kind: OverlayKind -> (localController as? BaseMapViewController)?.overlayTileActivity(kind).orEmpty() }
+                            { kind: OverlayKind ->
+                                (localController as? BaseMapViewController)?.overlayTileActivity(kind).orEmpty()
+                            }
                         }
 
                     // 子コンポーネントを収集する

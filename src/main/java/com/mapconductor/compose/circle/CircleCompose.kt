@@ -1,9 +1,5 @@
 package com.mapconductor.compose.circle
 
-import com.mapconductor.compose.listVersions
-import com.mapconductor.compose.LocalOverlayTileActivity
-import com.mapconductor.core.controller.OverlayKind
-import com.mapconductor.compose.rememberAddProgress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -13,14 +9,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.mapconductor.compose.LocalOverlayTileActivity
 import com.mapconductor.compose.MapViewScope
-import com.mapconductor.core.circle.CircleState
+import com.mapconductor.compose.listVersions
+import com.mapconductor.compose.rememberAddProgress
 import com.mapconductor.core.OverlayStateList
-import com.mapconductor.core.copyOverlayStates
-import com.mapconductor.core.overlayStateIds
+import com.mapconductor.core.circle.CircleState
 import com.mapconductor.core.circle.CircleTilingOptions
 import com.mapconductor.core.circle.OnCircleEventHandler
+import com.mapconductor.core.controller.OverlayKind
+import com.mapconductor.core.copyOverlayStates
 import com.mapconductor.core.features.GeoPointInterface
+import com.mapconductor.core.overlayStateIds
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
