@@ -46,9 +46,15 @@ import kotlinx.coroutines.launch
  * A list that brings new states while an earlier one is still being added
  * starts over: a new `onAddStart` with only the new states, and no `onAddEnd`
  * for the earlier list. All three run on the main thread.
+ *
+ * Collections keep one through [rememberAddProgress]. A host that hands lists
+ * to the map controller without Compose (React Native's view) keeps its own:
+ * it calls [track] before each hand-over, passes [arrived] the states of
+ * `OverlayAddedListeners` and [drawingChanged] the busy state of
+ * `BaseMapViewController.overlayTileActivity`, as [rememberAddProgress] does.
  */
 @InternalMapConductorApi
-internal class AddProgressTracker(
+class AddProgressTracker(
     private val scope: CoroutineScope,
     private val now: () -> Long = SystemClock::uptimeMillis,
 ) {
