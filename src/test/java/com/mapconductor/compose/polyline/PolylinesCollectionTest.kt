@@ -14,6 +14,11 @@ import com.mapconductor.compose.MapViewScope
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.polyline.PolylineState
 import com.mapconductor.core.polyline.PolylineTilingOptions
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,11 +28,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Before
-import org.junit.Test
 
 /**
  * `Polylines(states)` は `Polygons(states)`・`Markers(states)` と同じく、そのインスタンスが

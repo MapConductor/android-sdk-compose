@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -38,6 +39,11 @@ internal fun InfoBubbleOverlay(
             ((0.5 - iconOffset.y) * iconSize.height) + // iconOffset.y = 0.5のとき、アイコンの中央とMarker.positionが一致
             ((infoAnchorOffset.y - 0.5) * iconSize.height) // infoAnchorOffset.y = 0.5のとき、アイコンの中央にInfoBubbleを表示
 
+    // 大きさを測るまでは出さない。測る前は幅・高さ 0 で位置を計算するので、
+    // 一度ずれた位置に描かれてから本来の位置へ動いて見える。alpha 0 でも
+    // レイアウトはされるので、測ること自体はできる。
+    val measured = infoWndSize != IntSize.Zero
+
     Box(
         modifier =
             modifier
@@ -45,6 +51,8 @@ internal fun InfoBubbleOverlay(
                     infoWndSize = it.size
                 }.offset {
                     IntOffset(x.toInt(), y.toInt())
+                }.graphicsLayer {
+                    alpha = if (measured) 1f else 0f
                 },
     ) {
         content()

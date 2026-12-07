@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.mapconductor.compose.CollectAndRenderOverlays
+import com.mapconductor.compose.LocalOverlayTileActivity
 import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.circle.LocalCircleCollector
 import com.mapconductor.compose.groundimage.LocalGroundImageCollector
@@ -49,8 +50,11 @@ import com.mapconductor.core.OnMapLoadedHandler
 import com.mapconductor.core.ResourceProvider
 import com.mapconductor.core.circle.CircleCapableInterface
 import com.mapconductor.core.controller.BaseMapViewController
+import com.mapconductor.core.controller.OverlayKind
+import com.mapconductor.core.controller.overlayTileActivity
 import com.mapconductor.core.groundimage.GroundImageCapableInterface
 import com.mapconductor.core.info.InfoBubbleOverlay
+import com.mapconductor.core.map.CameraRestriction
 import com.mapconductor.core.map.InitState
 import com.mapconductor.core.map.LocalMapOverlayRegistry
 import com.mapconductor.core.map.LocalMapServiceRegistry
@@ -59,7 +63,6 @@ import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapCameraPositionInterface
 import com.mapconductor.core.map.MapDesignTypeInterface
 import com.mapconductor.core.map.MapOverlayRegistry
-import com.mapconductor.core.map.MapPaddings
 import com.mapconductor.core.map.MapViewHolderInterface
 import com.mapconductor.core.map.MapViewState
 import com.mapconductor.core.map.MapViewStateInterface
@@ -123,6 +126,8 @@ fun <
      * view is never shown again; what survives a rotation is the state.
      */
     onDestroyMapView: ((ActualMapView) -> Unit)? = null,
+    /** Pushed to the controller whenever it changes; null lifts the restriction. */
+    cameraRestriction: CameraRestriction? = null,
     content: (@Composable SpecificScope.() -> Unit)? = null,
 ) {
     ResourceProvider.init(LocalContext.current)
@@ -297,6 +302,12 @@ fun <
                 subcompose("slotid") {
                     @Suppress("UNUSED_VARIABLE") // KtLint: backing property rule workaround
                     val localController = controllerRef.value ?: return@subcompose
+                    val tileActivityOf =
+                        remember(localController) {
+                            { kind: OverlayKind ->
+                                (localController as? BaseMapViewController)?.overlayTileActivity(kind).orEmpty()
+                            }
+                        }
 
                     // 子コンポーネントを収集する
                     // **ここで初めて CompositionLocalProvider を差し込む**
@@ -304,6 +315,7 @@ fun <
                         LocalMapOverlayRegistry provides registry,
                         LocalMapServiceRegistry provides state.serviceRegistry,
                         LocalMapViewController provides localController,
+                        LocalOverlayTileActivity provides tileActivityOf,
                         LocalMarkerCollector provides scope.markerCollector,
                         LocalInfoBubbleCollector provides scope.bubbleFlow,
                         LocalCircleCollector provides scope.circleCollector,
@@ -472,6 +484,11 @@ fun <
     // the app flips a flag, and once more when the controller first appears.
     LaunchedEffect(state.uiSettings, initState) {
         controllerRef.value?.applyUISettings(state.uiSettings)
+    }
+    // The camera restriction the same way. Applying it only when the controller
+    // was created left it in force after the app turned it off.
+    LaunchedEffect(cameraRestriction, initState) {
+        controllerRef.value?.setCameraRestriction(cameraRestriction)
     }
     val currentOnDestroyMapView by rememberUpdatedState(onDestroyMapView)
     val currentState by rememberUpdatedState(state)
