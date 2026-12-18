@@ -1,15 +1,17 @@
 package com.mapconductor.compose.info
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.geometry.Offset
-import com.mapconductor.core.features.GeoPointInterface
-import com.mapconductor.core.marker.MarkerIconInterface
 
-class InfoBubbleEntry(
-    val id: String,
-    /** Called during Compose recomposition to read the current position. */
-    val positionProvider: () -> GeoPointInterface,
-    val icon: MarkerIconInterface? = null,
-    val tailOffset: Offset = Offset(0.5f, 1.0f),
-    val content: @Composable () -> Unit,
-)
+/**
+ * Moved to core ([com.mapconductor.core.info.InfoBubbleEntry]); this name stays
+ * for code that imports it from here.
+ */
+typealias InfoBubbleEntry = com.mapconductor.core.info.InfoBubbleEntry
+
+/**
+ * The bubble's content as the Compose layer registered it. Core keeps it as
+ * an opaque handle; every bubble registered from Compose holds a composable.
+ */
+@Suppress("UNCHECKED_CAST")
+val InfoBubbleEntry.composableContent: @Composable () -> Unit
+    get() = content as @Composable () -> Unit

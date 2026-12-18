@@ -40,6 +40,7 @@ import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.circle.LocalCircleCollector
 import com.mapconductor.compose.groundimage.LocalGroundImageCollector
 import com.mapconductor.compose.info.LocalInfoBubbleCollector
+import com.mapconductor.compose.info.composableContent
 import com.mapconductor.compose.marker.LocalMarkerCollector
 import com.mapconductor.compose.marker.MarkerAnimationOverlayLayer
 import com.mapconductor.compose.polygon.LocalPolygonCollector
@@ -424,7 +425,7 @@ fun <
                                         InfoBubbleOverlay(
                                             positionOffset = posOffset,
                                             tailOffset = entry.tailOffset,
-                                            content = entry.content,
+                                            content = entry.composableContent,
                                             iconSize = resolvedIconSize,
                                             iconOffset = iconOffset,
                                             infoAnchorOffset = infoAnchorOffset,

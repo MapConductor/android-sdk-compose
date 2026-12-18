@@ -169,12 +169,13 @@ private fun MapViewScope.RegisterInfoBubble(
     val currentContent = rememberUpdatedState(content)
     val entry =
         remember(id, anchorKey, icon, tailOffset) {
+            val latest: @Composable () -> Unit = { currentContent.value() }
             InfoBubbleEntry(
                 id = id,
                 positionProvider = positionProvider,
                 icon = icon ?: if (defaultIcon) DefaultMarkerIcon() else null,
                 tailOffset = tailOffset,
-                content = { currentContent.value() },
+                content = latest,
             )
         }
 
