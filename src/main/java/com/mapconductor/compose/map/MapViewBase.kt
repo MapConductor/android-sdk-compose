@@ -16,6 +16,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -34,7 +35,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.mapconductor.compose.CollectAndRenderOverlays
 import com.mapconductor.compose.LocalOverlayTileActivity
 import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.circle.LocalCircleCollector
@@ -49,11 +49,9 @@ import com.mapconductor.compose.raster.LocalRasterLayerCollector
 import com.mapconductor.core.InternalMapConductorApi
 import com.mapconductor.core.OnMapLoadedHandler
 import com.mapconductor.core.ResourceProvider
-import com.mapconductor.core.circle.CircleCapableInterface
 import com.mapconductor.core.controller.BaseMapViewController
 import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.controller.overlayTileActivity
-import com.mapconductor.core.groundimage.GroundImageCapableInterface
 import com.mapconductor.core.info.InfoBubbleOverlay
 import com.mapconductor.core.map.CameraRestriction
 import com.mapconductor.core.map.InitState
@@ -64,21 +62,14 @@ import com.mapconductor.core.map.MapCameraPosition
 import com.mapconductor.core.map.MapCameraPositionInterface
 import com.mapconductor.core.map.MapDesignTypeInterface
 import com.mapconductor.core.map.MapOverlayRegistry
+import com.mapconductor.core.map.MapViewBinder
 import com.mapconductor.core.map.MapViewHolderInterface
-import com.mapconductor.core.map.MapViewState
 import com.mapconductor.core.map.MapViewStateInterface
 import com.mapconductor.core.map.MapViewStyle
 import com.mapconductor.core.map.MapViewStyleEffect
 import com.mapconductor.core.map.ScreenProjectionRequirement
-import com.mapconductor.core.map.VectorStyleMutationSupportKey
-import com.mapconductor.core.map.VectorStyleSupportKey
 import com.mapconductor.core.map.resolveMapAttributions
-import com.mapconductor.core.marker.MarkerCapableInterface
 import com.mapconductor.core.marker.MarkerIconExtent
-import com.mapconductor.core.marker.MarkerRenderingSupportKey
-import com.mapconductor.core.polygon.PolygonCapableInterface
-import com.mapconductor.core.polyline.PolylineCapableInterface
-import com.mapconductor.core.raster.RasterLayerCapableInterface
 import com.mapconductor.error.UnimplementedInitStateException
 import android.util.Log
 import android.view.View
@@ -143,20 +134,16 @@ fun <
     val cameraTick = remember { mutableIntStateOf(0) }
     val controller = controllerRef.value
 
-    // レジストリは state のものなので composable より長生きする（アプリが hoist する）。
-    // ビューが消えたら、死んだコントローラを掴んだままの capability を取り下げる。
-    // react の `useMarkerRenderingSupport` のクリーンアップと同じ位置づけで、
-    // `clear()` ではなく `remove()` なのは他の capability を巻き添えにしないため。
-    // 登録側は各プロバイダ（コントローラ生成時）。content の合成より前に登録される必要があり、
-    // `MarkerClusterGroup` は登録が無ければその場で return するため、ここで put はしない。
-    DisposableEffect(state) {
-        onDispose {
-            state.serviceRegistry.remove(MarkerRenderingSupportKey)
-            state.serviceRegistry.remove(VectorStyleSupportKey)
-            // Mapbox / MapLibre register a store whose callback holds the map's
-            // holder and controller; left here it keeps the whole old map.
-            state.serviceRegistry.remove(VectorStyleMutationSupportKey)
-        }
+    // What the view does with its controller, without UI: shared with every
+    // provider view (and React Native) through core. See `MapViewBinder`.
+    val binder = remember(state, scope, registry) { MapViewBinder(state, scope, registry) }
+    val bindingScope = rememberCoroutineScope()
+
+    // The registry belongs to the state, which outlives the view; take back
+    // what the provider registered for this map (registered when its
+    // controller is created, before the content is composed).
+    DisposableEffect(binder) {
+        onDispose { binder.releaseServices() }
     }
 
     // How the map looks, as a property of the map. One call, every provider:
@@ -177,69 +164,10 @@ fun <
 
         if (initState == InitState.MapLoaded) {
             // 5. 収集した子コンポーネントを描画する
-            DisposableEffect(controller) {
-                scope.groundImageCollector.setUpdateHandler { groundImageState ->
-                    (controller as? GroundImageCapableInterface)?.let { groundImageCapable ->
-                        if (groundImageCapable.hasGroundImage(groundImageState)) {
-                            groundImageCapable.updateGroundImage(groundImageState)
-                        }
-                    }
-                }
-                scope.rasterLayerCollector.setUpdateHandler { rasterLayerState ->
-                    (controller as? RasterLayerCapableInterface)?.let { rasterLayerCapable ->
-                        if (rasterLayerCapable.hasRasterLayer(rasterLayerState)) {
-                            rasterLayerCapable.updateRasterLayer(rasterLayerState)
-                        }
-                    }
-                }
-                scope.polygonCollector.setUpdateHandler { polygonState ->
-                    (controller as? PolygonCapableInterface)?.let { polygonCapable ->
-                        if (polygonCapable.hasPolygon(polygonState)) {
-                            polygonCapable.updatePolygon(polygonState)
-                        }
-                    }
-                }
-                scope.polylineCollector.setUpdateHandler { polylineState ->
-                    (controller as? PolylineCapableInterface)?.let { polylineCapable ->
-                        if (polylineCapable.hasPolyline(polylineState)) {
-                            polylineCapable.updatePolyline(polylineState)
-                        }
-                    }
-                }
-                scope.circleCollector.setUpdateHandler { circleState ->
-                    (controller as? CircleCapableInterface)?.let { circleCapable ->
-                        if (circleCapable.hasCircle(circleState)) {
-                            circleCapable.updateCircle(circleState)
-                        }
-                    }
-                }
-                scope.markerCollector.setUpdateHandler { markerState ->
-                    (controller as? MarkerCapableInterface)?.let { markerCapable ->
-                        if (markerCapable.hasMarker(markerState)) {
-                            markerCapable.updateMarker(markerState)
-                        }
-                    }
-                }
-                (controller as? MarkerCapableInterface)?.setMarkerAnimationOverlayHost { entry ->
-                    scope.markerAnimationFlow.update { it + (entry.id to entry) }
-                }
-
-                onDispose {
-                    (controller as? MarkerCapableInterface)?.setMarkerAnimationOverlayHost(null)
-                    scope.markerAnimationFlow.value = emptyMap()
-                    scope.groundImageCollector.setUpdateHandler(null)
-                    scope.rasterLayerCollector.setUpdateHandler(null)
-                    scope.polygonCollector.setUpdateHandler(null)
-                    scope.polylineCollector.setUpdateHandler(null)
-                    scope.circleCollector.setUpdateHandler(null)
-                    scope.markerCollector.setUpdateHandler(null)
-                }
+            DisposableEffect(binder, controller) {
+                binder.bindOverlays(controller, bindingScope)
+                onDispose { binder.unbindOverlays() }
             }
-
-            CollectAndRenderOverlays(
-                registry = registry, // This should come from the specific scope or be passed
-                controller = controller,
-            )
         }
     }
 
@@ -484,27 +412,22 @@ fun <
     // Gesture flags are pushed from one place for every provider: re-run whenever
     // the app flips a flag, and once more when the controller first appears.
     LaunchedEffect(state.uiSettings, initState) {
-        controllerRef.value?.applyUISettings(state.uiSettings)
+        controllerRef.value?.let(binder::applyUISettings)
     }
     // The camera restriction the same way. Applying it only when the controller
     // was created left it in force after the app turned it off.
     LaunchedEffect(cameraRestriction, initState) {
-        controllerRef.value?.setCameraRestriction(cameraRestriction)
+        controllerRef.value?.let { binder.applyCameraRestriction(it, cameraRestriction) }
     }
     val currentOnDestroyMapView by rememberUpdatedState(onDestroyMapView)
     val currentState by rememberUpdatedState(state)
+    val currentBinder by rememberUpdatedState(binder)
     DisposableEffect(Unit) {
         onDispose {
-            // Overlays first, while the map they live on is still alive.
-            controllerRef.value?.let { controller ->
-                controller.destroy()
-                // The state outlives the map (apps keep it, e.g. one per provider
-                // while switching); without this it holds the destroyed controller
-                // and with it every overlay of the old map. Each state lets go only
-                // if this controller is the one attached to it.
-                setOf(controllerStateRef.value, currentState, state).forEach {
-                    (it as? MapViewState<*>)?.detachController(controller)
-                }
+            // Overlays first, while the map they live on is still alive. Every
+            // state this view was composed with lets go of the controller.
+            controllerRef.value?.let {
+                currentBinder.destroy(it, controllerStateRef.value, currentState, state)
             }
             controllerStateRef.value = null
             controllerRef.value = null
