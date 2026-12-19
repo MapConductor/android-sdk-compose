@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -14,13 +13,14 @@ import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.listVersions
 import com.mapconductor.compose.rememberAddProgress
 import com.mapconductor.core.OverlayStateList
+import com.mapconductor.core.OwnedOverlays
 import com.mapconductor.core.circle.CircleState
 import com.mapconductor.core.circle.CircleTilingOptions
 import com.mapconductor.core.circle.OnCircleEventHandler
+import com.mapconductor.core.circle.syncCircleState
 import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.copyOverlayStates
 import com.mapconductor.core.features.GeoPointInterface
-import com.mapconductor.core.overlayStateIds
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
@@ -66,7 +66,8 @@ fun MapViewScope.Circles(
     onAddEnd: ((total: Int) -> Unit)? = null,
 ) {
     val collector = LocalCircleCollector.current
-    val prevIdsState = remember { mutableStateOf<Set<String>>(emptySet()) }
+    // The ids this Circles() put on the map, each with the object that first brought it.
+    val owned = remember { OwnedOverlays<CircleState>(::syncCircleState) }
     // The membership this Circles() last published as its own list, while it is still the published one.
     val ownList = remember { arrayOfNulls<OverlayStateList<CircleState>>(1) }
     val activityOf = LocalOverlayTileActivity.current
@@ -77,30 +78,28 @@ fun MapViewScope.Circles(
     LaunchedEffect(states) {
         // Again after each add to a mutableStateListOf: see listVersions.
         listVersions(states).collect { list ->
-            val prevIds = prevIdsState.value
-            val (nextIds, added) =
-                withContext(Dispatchers.Default) {
-                    overlayStateIds(list) to progress.newStates(list, prevIds, tracking)
-                }
-            prevIdsState.value = nextIds
+            val wasEmpty = owned.size == 0
+            // An id already on the map keeps its object and takes the new one's values.
+            val change = withContext(Dispatchers.Default) { owned.set(list) }
+            val handed = change.states
             // Before the hand-over, so that no arrival comes ahead of it.
-            progress.track(list, nextIds, added)
+            progress.track(handed, change.ids, if (tracking) change.added else emptyList())
             withContext(Dispatchers.Default) {
                 // While this Circles() is the only writer -- the published membership
                 // is still the list it published last, or there is nothing yet -- its
                 // list is handed over as it is. Building a map of hundreds of
                 // thousands of circles took seconds per hand-over, and so did walking it.
-                val handOver = if (nextIds.size == list.size) OverlayStateList(list.toList()) else null
+                val handOver = if (change.ids.size == handed.size) OverlayStateList(handed.toList()) else null
                 collector.flow.update { current ->
-                    val alone = current === ownList[0] || (current.isEmpty() && prevIds.isEmpty())
+                    val alone = current === ownList[0] || (current.isEmpty() && wasEmpty)
                     if (handOver != null && alone) {
                         handOver
                     } else {
                         // Merge only the ids this Circles() owns, so several
                         // Circles()/Circle() can share one map's collector.
                         val next = copyOverlayStates(current)
-                        for (id in prevIds) if (id !in nextIds) next.remove(id)
-                        for (state in list) next[state.id] = state
+                        for (id in change.removedIds) next.remove(id)
+                        for (state in handed) next[state.id] = state
                         next
                     }
                 }
@@ -112,7 +111,7 @@ fun MapViewScope.Circles(
     DisposableEffect(Unit) {
         onDispose {
             // Remove only the circles this Circles() owns on dispose.
-            val ownIds = prevIdsState.value
+            val ownIds = owned.clear()
             if (ownIds.isNotEmpty()) {
                 collector.flow.update { current ->
                     if (current === ownList[0]) {
@@ -125,7 +124,6 @@ fun MapViewScope.Circles(
                 }
             }
             ownList[0] = null
-            prevIdsState.value = emptySet()
         }
     }
 }

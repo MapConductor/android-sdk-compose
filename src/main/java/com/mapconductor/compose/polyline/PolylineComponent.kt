@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -13,6 +12,7 @@ import com.mapconductor.compose.LocalOverlayTileActivity
 import com.mapconductor.compose.MapViewScope
 import com.mapconductor.compose.listVersions
 import com.mapconductor.compose.rememberAddProgress
+import com.mapconductor.core.OwnedOverlays
 import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.features.GeoPoint
 import com.mapconductor.core.features.GeoPointInterface
@@ -20,6 +20,7 @@ import com.mapconductor.core.features.GeoRectBounds
 import com.mapconductor.core.polyline.OnPolylineEventHandler
 import com.mapconductor.core.polyline.PolylineState
 import com.mapconductor.core.polyline.PolylineTilingOptions
+import com.mapconductor.core.polyline.syncPolylineState
 import java.io.Serializable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
@@ -65,7 +66,8 @@ fun MapViewScope.Polylines(
     onAddEnd: ((total: Int) -> Unit)? = null,
 ) {
     val collector = LocalPolylineCollector.current
-    val prevIdsState = remember { mutableStateOf<Set<String>>(emptySet()) }
+    // The ids this Polylines() put on the map, each with the object that first brought it.
+    val owned = remember { OwnedOverlays<PolylineState>(::syncPolylineState) }
     val activityOf = LocalOverlayTileActivity.current
     val tileActivity = remember(activityOf) { activityOf(OverlayKind.Polyline) }
     val progress = rememberAddProgress(onAddStart, onAddProgress, onAddEnd, tileActivity)
@@ -74,22 +76,17 @@ fun MapViewScope.Polylines(
     LaunchedEffect(states) {
         // Again after each add to a mutableStateListOf: see listVersions.
         listVersions(states).collect { list ->
-            val prevIds = prevIdsState.value
-            val (nextIds, added) =
-                withContext(Dispatchers.Default) {
-                    list.asSequence().map { it.id }.toSet() to progress.newStates(list, prevIds, tracking)
-                }
-            prevIdsState.value = nextIds
+            // An id already on the map keeps its object and takes the new one's values.
+            val change = withContext(Dispatchers.Default) { owned.set(list) }
             // Before the hand-over, so that no arrival comes ahead of it.
-            progress.track(list, nextIds, added)
+            progress.track(change.states, change.ids, if (tracking) change.added else emptyList())
             withContext(Dispatchers.Default) {
-                val removedIds = prevIds - nextIds
                 // Merge only the ids this Polylines() owns, so several
                 // Polylines()/Polyline() can share one map's collector.
                 collector.flow.update { current ->
                     val next = current.toMutableMap()
-                    for (id in removedIds) next.remove(id)
-                    for (state in list) next[state.id] = state
+                    for (id in change.removedIds) next.remove(id)
+                    for (state in change.states) next[state.id] = state
                     next
                 }
             }
@@ -99,7 +96,7 @@ fun MapViewScope.Polylines(
     DisposableEffect(Unit) {
         onDispose {
             // Remove only the polylines this Polylines() owns on dispose.
-            val ownIds = prevIdsState.value
+            val ownIds = owned.clear()
             if (ownIds.isNotEmpty()) {
                 collector.flow.update { current ->
                     val next = current.toMutableMap()
@@ -107,7 +104,6 @@ fun MapViewScope.Polylines(
                     next
                 }
             }
-            prevIdsState.value = emptySet()
         }
     }
 }

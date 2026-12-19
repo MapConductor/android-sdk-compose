@@ -17,6 +17,7 @@ import com.mapconductor.core.features.GeoPoint
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import kotlinx.coroutines.CoroutineStart
@@ -144,6 +145,33 @@ class CirclesCollectionTest {
         assertEquals(setOf("a1", "a2", "b1", "single"), seen[0])
         assertEquals(setOf("a1", "a2", "single"), seen[1])
         assertEquals(setOf("a2", "a3", "single"), seen[2])
+    }
+
+    /**
+     * 同じ id の新しいオブジェクトは、最初のオブジェクトへ値が写される
+     * （MapConductor/parity の owned-overlays、js-sdk-react / ios-sdk と同じ）。
+     * 地図に載るのは最初のオブジェクトのまま。
+     */
+    @Test
+    fun aNewObjectWithTheSameIdIsCopiedIntoTheFirst() {
+        val scope = MapViewScope()
+        val first = circle("a")
+        var list by mutableStateOf(listOf(first))
+        val second = CircleState(center = first.center, radiusMeters = 99.0, id = "a")
+        var held: CircleState? = null
+
+        compose(
+            {
+                CompositionLocalProvider(LocalCircleCollector provides scope.circleCollector) {
+                    scope.Circles(list)
+                }
+            },
+            { list = listOf(second) },
+            { held = scope.circleCollector.flow.value["a"] },
+        )
+
+        assertSame(first, held)
+        assertEquals(99.0, first.radiusMeters, 0.0)
     }
 
     @Test
