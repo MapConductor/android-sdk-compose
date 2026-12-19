@@ -136,14 +136,14 @@ fun <
 
     // What the view does with its controller, without UI: shared with every
     // provider view (and React Native) through core. See `MapViewBinder`.
-    val binder = remember(state, scope, registry) { MapViewBinder(state, scope, registry) }
+    val binder = remember(scope, registry) { MapViewBinder(scope, registry) }
     val bindingScope = rememberCoroutineScope()
 
     // The registry belongs to the state, which outlives the view; take back
     // what the provider registered for this map (registered when its
     // controller is created, before the content is composed).
-    DisposableEffect(binder) {
-        onDispose { binder.releaseServices() }
+    DisposableEffect(state, binder) {
+        onDispose { binder.releaseServices(state.serviceRegistry) }
     }
 
     // How the map looks, as a property of the map. One call, every provider:
@@ -412,7 +412,7 @@ fun <
     // Gesture flags are pushed from one place for every provider: re-run whenever
     // the app flips a flag, and once more when the controller first appears.
     LaunchedEffect(state.uiSettings, initState) {
-        controllerRef.value?.let(binder::applyUISettings)
+        controllerRef.value?.let { binder.applyUISettings(it, state.uiSettings) }
     }
     // The camera restriction the same way. Applying it only when the controller
     // was created left it in force after the app turned it off.
