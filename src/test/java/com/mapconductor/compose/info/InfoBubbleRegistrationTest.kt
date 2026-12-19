@@ -158,7 +158,7 @@ class InfoBubbleRegistrationTest {
                 }
                 // プロバイダ側の描画（MapViewBase と同じく bubbleFlow を読んで content を呼ぶ）。
                 val bubbles by scope.bubbleFlow.collectAsState()
-                bubbles.values.forEach { entry -> key(entry.id) { entry.content() } }
+                bubbles.values.forEach { entry -> key(entry.id) { entry.composableContent() } }
             },
             { entries += scope.bubbleFlow.value["m1"] },
             { label = "count 1" },

@@ -3,83 +3,16 @@ package com.mapconductor.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import com.mapconductor.compose.info.InfoBubbleEntry
-import com.mapconductor.core.OverlayCollector
-import com.mapconductor.core.circle.CircleOverlay
-import com.mapconductor.core.circle.CircleState
-import com.mapconductor.core.circle.CircleTilingOptions
 import com.mapconductor.core.controller.MapViewControllerInterface
-import com.mapconductor.core.groundimage.GroundImageOverlay
-import com.mapconductor.core.groundimage.GroundImageState
 import com.mapconductor.core.map.MapOverlayInterface
 import com.mapconductor.core.map.MapOverlayRegistry
-import com.mapconductor.core.marker.MarkerAnimationOverlayEntry
-import com.mapconductor.core.marker.MarkerOverlay
-import com.mapconductor.core.marker.MarkerState
-import com.mapconductor.core.polygon.PolygonOverlay
-import com.mapconductor.core.polygon.PolygonState
-import com.mapconductor.core.polyline.PolylineOverlay
-import com.mapconductor.core.polyline.PolylineState
-import com.mapconductor.core.polyline.PolylineTilingOptions
-import com.mapconductor.core.raster.RasterLayerOverlay
-import com.mapconductor.core.raster.RasterLayerState
-import com.mapconductor.settings.Settings
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.MutableStateFlow
 
-open class MapViewScope {
-    val markerCollector =
-        OverlayCollector<MarkerState>(
-            updateDebounce = Settings.Default.composeEventDebounce,
-        )
-    val bubbleFlow = MutableStateFlow<MutableMap<String, InfoBubbleEntry>>(mutableMapOf())
-
-    /** Active screen-space marker animations, keyed by marker id. */
-    val markerAnimationFlow = MutableStateFlow<Map<String, MarkerAnimationOverlayEntry>>(emptyMap())
-    val polylineCollector =
-        OverlayCollector<PolylineState>(
-            updateDebounce = Settings.Default.composeEventDebounce,
-        )
-
-    /**
-     * This map's polyline tiling, set by [com.mapconductor.compose.polyline.PolylineTiling];
-     * null keeps the provider's default ([PolylineTilingOptions.Default]).
-     */
-    val polylineTilingOptions = MutableStateFlow<PolylineTilingOptions?>(null)
-    val circleCollector =
-        OverlayCollector<CircleState>(
-            updateDebounce = Settings.Default.composeEventDebounce,
-        )
-
-    /**
-     * This map's circle tiling, set by [com.mapconductor.compose.circle.CircleTiling];
-     * null keeps the provider's default ([CircleTilingOptions.Default]).
-     */
-    val circleTilingOptions = MutableStateFlow<CircleTilingOptions?>(null)
-    val polygonCollector =
-        OverlayCollector<PolygonState>(
-            updateDebounce = Settings.Default.composeEventDebounce,
-        )
-    val groundImageCollector =
-        OverlayCollector<GroundImageState>(
-            updateDebounce = Settings.Default.composeEventDebounce,
-        )
-    val rasterLayerCollector =
-        OverlayCollector<RasterLayerState>(
-            updateDebounce = Settings.Default.composeEventDebounce,
-        )
-
-    fun buildRegistry(): MapOverlayRegistry {
-        val registry = MapOverlayRegistry()
-        registry.register(MarkerOverlay(markerCollector.flow))
-        registry.register(CircleOverlay(circleCollector.flow, circleTilingOptions))
-        registry.register(PolylineOverlay(polylineCollector.flow, polylineTilingOptions))
-        registry.register(PolygonOverlay(polygonCollector.flow))
-        registry.register(GroundImageOverlay(groundImageCollector.flow))
-        registry.register(RasterLayerOverlay(rasterLayerCollector.flow))
-        return registry
-    }
-}
+/**
+ * Moved to core ([com.mapconductor.core.map.MapViewScope]); this name stays so
+ * providers and apps that import it from here keep compiling.
+ */
+typealias MapViewScope = com.mapconductor.core.map.MapViewScope
 
 @OptIn(FlowPreview::class)
 @Composable
