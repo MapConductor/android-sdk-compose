@@ -27,17 +27,15 @@ internal fun InfoBubbleOverlay(
 ) {
     var infoWndSize by remember { mutableStateOf(IntSize.Zero) }
 
-    val x =
-        positionOffset.x +
-            (-tailOffset.x * infoWndSize.width) + // tailOffset.x = 0.5のとき、吹き出しの中央
-            ((0.5 - iconOffset.x) * iconSize.width) + // iconOffset.x = 0.5のとき、アイコンの中央とMarker.positionが一致
-            ((infoAnchorOffset.x - 0.5) * iconSize.width) // infoAnchorOffset.x = 0.5のとき、アイコンの中央にInfoBubbleを表示
-
-    val y =
-        positionOffset.y +
-            (-tailOffset.y * infoWndSize.height) + // tailOffset.y = 1.0 のとき、吹き出しの下部
-            ((0.5 - iconOffset.y) * iconSize.height) + // iconOffset.y = 0.5のとき、アイコンの中央とMarker.positionが一致
-            ((infoAnchorOffset.y - 0.5) * iconSize.height) // infoAnchorOffset.y = 0.5のとき、アイコンの中央にInfoBubbleを表示
+    val offset =
+        infoBubbleOffset(
+            position = positionOffset,
+            iconSize = iconSize,
+            iconAnchor = iconOffset,
+            infoAnchor = infoAnchorOffset,
+            tailOffset = tailOffset,
+            bubbleSize = Size(infoWndSize.width.toFloat(), infoWndSize.height.toFloat()),
+        )
 
     // 大きさを測るまでは出さない。測る前は幅・高さ 0 で位置を計算するので、
     // 一度ずれた位置に描かれてから本来の位置へ動いて見える。alpha 0 でも
@@ -50,7 +48,7 @@ internal fun InfoBubbleOverlay(
                 .onGloballyPositioned {
                     infoWndSize = it.size
                 }.offset {
-                    IntOffset(x.toInt(), y.toInt())
+                    IntOffset(offset.x.toInt(), offset.y.toInt())
                 }.graphicsLayer {
                     alpha = if (measured) 1f else 0f
                 },
