@@ -77,7 +77,6 @@ import android.view.ViewGroup
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
 
 @OptIn(InternalMapConductorApi::class)
 @Composable
@@ -129,7 +128,7 @@ fun <
     val holderRef = remember { Ref<SpecificHolder>() }
     var initState by remember { mutableStateOf<InitState>(InitState.NotStarted) }
     val bubbles by scope.bubbleFlow.collectAsState()
-    val markerAnimations by scope.markerAnimationFlow.collectAsState()
+    val markerAnimations by scope.markerAnimations.entries.collectAsState()
     val rasterLayers by scope.rasterLayerCollector.flow.collectAsState()
     val cameraTick = remember { mutableIntStateOf(0) }
     val controller = controllerRef.value
@@ -282,10 +281,9 @@ fun <
                                         null
                                     }
                                 },
-                                onFinished = { entry ->
-                                    scope.markerAnimationFlow.update { it - entry.id }
-                                    entry.onFinished()
-                                },
+                                // The store takes the entry off (unless a newer animation of
+                                // the marker replaced it) and shows the native marker again.
+                                onFinished = { entry -> entry.onFinished() },
                             )
                         }
                     }
