@@ -38,7 +38,9 @@ fun MarkerAnimationOverlayLayer(
     onFinished: (MarkerAnimationOverlayEntry) -> Unit,
 ) {
     entries.forEach { entry ->
-        key(entry.id) {
+        // The store hands each start a new entry (its own onFinished), so a new
+        // animation of a marker that is still animating starts its view over.
+        key(entry.id, entry) {
             AnimatedMarkerImage(
                 entry = entry,
                 resolveScreenOffset = resolveScreenOffset,
