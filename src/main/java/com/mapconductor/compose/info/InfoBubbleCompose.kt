@@ -63,6 +63,7 @@ fun MapViewScope.InfoBubble(
         icon = marker.icon,
         defaultIcon = true,
         tailOffset = Offset(0.5f, 1.0f),
+        zIndexProvider = { marker.zIndex },
         content = wrapped,
     )
 }
@@ -136,6 +137,7 @@ fun MapViewScope.InfoBubbleCustom(
         icon = marker.icon,
         defaultIcon = true,
         tailOffset = tailOffset,
+        zIndexProvider = { marker.zIndex },
         content = content,
     )
 }
@@ -155,6 +157,8 @@ fun MapViewScope.InfoBubbleCustom(
  *
  * @param anchorKey 位置を決めるもの（マーカーまたは座標）。変わったら登録し直す。
  * @param icon 接続位置の計算に使うアイコン。[defaultIcon] が true で null なら既定のピン。
+ * @param zIndexProvider 付いているマーカーの `zIndex`。吹き出しを重ねるときに読む。
+ *   座標に出す吹き出しでは null（その地点の `zIndex` 未指定のマーカーとして重なる）。
  */
 @Composable
 private fun MapViewScope.RegisterInfoBubble(
@@ -164,6 +168,7 @@ private fun MapViewScope.RegisterInfoBubble(
     icon: MarkerIconInterface?,
     defaultIcon: Boolean,
     tailOffset: Offset,
+    zIndexProvider: (() -> Int?)? = null,
     content: @Composable () -> Unit,
 ) {
     val currentContent = rememberUpdatedState(content)
@@ -176,6 +181,7 @@ private fun MapViewScope.RegisterInfoBubble(
                 icon = icon ?: if (defaultIcon) DefaultMarkerIcon() else null,
                 tailOffset = tailOffset,
                 content = latest,
+                zIndexProvider = zIndexProvider,
             )
         }
 

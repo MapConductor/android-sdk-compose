@@ -53,6 +53,8 @@ import com.mapconductor.core.controller.BaseMapViewController
 import com.mapconductor.core.controller.OverlayKind
 import com.mapconductor.core.controller.overlayTileActivity
 import com.mapconductor.core.info.InfoBubbleOverlay
+import com.mapconductor.core.info.sortInfoBubblesForStacking
+import com.mapconductor.core.map.CameraBearing
 import com.mapconductor.core.map.CameraRestriction
 import com.mapconductor.core.map.InitState
 import com.mapconductor.core.map.LocalMapOverlayRegistry
@@ -320,8 +322,16 @@ fun <
                                     provider = state::class.java.simpleName,
                                     feature = "InfoBubble",
                                 )
-                            bubbles.forEach { mapEntry ->
-                                val entry = mapEntry.value
+                            // 後に置いたものほど上に描かれる。追加した順ではなく、付いている
+                            // マーカーの重なり順（zIndex → 画面で下 → 左）で奥から並べる。
+                            val camera = cameraState.value ?: state.cameraPosition
+                            val stacked =
+                                sortInfoBubblesForStacking(
+                                    bubbles = bubbles.values,
+                                    headingDegrees = CameraBearing.toNativeHeading(camera.bearing),
+                                    originLongitude = camera.position.longitude,
+                                )
+                            stacked.forEach { entry ->
                                 val position = entry.positionProvider()
                                 val posOffset = if (canProject) holderRef.value?.toScreenOffset(position) else null
                                 if (posOffset != null) {
